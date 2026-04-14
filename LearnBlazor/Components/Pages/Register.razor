@@ -1,0 +1,134 @@
+@page "/register"
+@using System.ComponentModel.DataAnnotations
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject NavigationManager Nav
+@inject AuthService Auth
+@inject UserSessionService UserSession
+
+<PageTitle>Register</PageTitle>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @alertClass" role="alert">
+        @message
+    </div>
+}
+
+<div>
+
+    <!-- background orbs -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <div class="login-card">
+        <h1 class="login-title">Welcome!</h1>
+        <p class="login-sub">Register to your new account.</p>
+
+        <EditForm Model="model" OnValidSubmit="HandleRegister" FormName="register">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <!-- Username -->
+            <div class="mb-3">
+                <label class="form-label" for="username">Username</label>
+                <div class="input-wrapper">
+                    <InputText
+                           id="username"
+                           class="form-control"
+                           placeholder="Enter your username"
+                           autocomplete="username"
+                           @bind-Value="model.Username" />
+                    <i class="bi bi-person input-icon"></i>
+                </div>
+            </div>
+
+            <!-- Email -->
+            <div class="mb-3">
+                <label class="form-label" for="email">Email</label>
+                <div class="input-wrapper">
+                    <InputText
+                           id="email"
+                           class="form-control"
+                           placeholder="Enter your email"
+                           autocomplete="email"
+                           @bind-Value="model.Email" />
+                    <i class="bi bi-envelope input-icon"></i>
+                </div>
+            </div>
+
+            <!-- Password -->
+            <div class="mb-4">
+                <label class="form-label" for="password">Password</label>
+                <div class="input-wrapper">
+                    <InputText
+                           id="password"
+                           type="password"
+                           class="form-control pe-5"
+                           placeholder="Enter your password"
+                           autocomplete="new-password"
+                           @bind-Value="model.Password" />
+                    <i class="bi bi-lock input-icon"></i>
+                    <button type="button" class="toggle-pw" id="togglePw" title="Show/hide password">
+                        <i class="bi bi-eye" id="toggleIcon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Register button -->
+            <button type="submit" class="btn-login">
+                Register &nbsp;<i class="bi bi-arrow-right-short"></i>
+            </button>
+        </EditForm>
+
+        <!-- Login CTA -->
+        <p class="register-cta">
+            Have an account? &nbsp;<a href="/">Please Login</a>
+        </p>
+
+    </div>
+</div>
+
+@code {
+
+    private RegisterModel model = new();
+    private string message = string.Empty;
+    private string alertClass = string.Empty;
+
+    private async Task HandleRegister()
+    {
+        message = string.Empty;
+        var (success, msg) = await Auth.RegisterAsync(model.Username, model.Email, model.Password);
+
+        message = msg;
+        alertClass = success ? "alert-success" : "alert-danger";
+
+        if (success)
+        {
+            // Log the user in with their new account then go to dashboard
+            var (loginSuccess, user, loginMsg) = await Auth.LoginAsync(model.Username, model.Password);
+            if (loginSuccess && user is not null)
+            {
+                UserSession.Login(user);
+                Nav.NavigateTo("/dashboard");
+            }
+            else
+            {
+                // Fallback: redirect to login page
+                Nav.NavigateTo("/");
+            }
+        }
+    }
+
+    public class RegisterModel
+    {
+        [Required]
+        public string Username { get; set; } = string.Empty;
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
+        [Required]
+        [MinLength(6)]
+        public string Password { get; set; } = string.Empty;
+    }
+
+}

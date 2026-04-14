@@ -1,0 +1,121 @@
+@page "/dashboard"
+@using LearnBlazor.Data
+@using LearnBlazor.Models
+@using Microsoft.EntityFrameworkCore
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject UserSessionService UserSession
+@inject NavigationManager Nav
+@inject AppDbContext Db
+
+<PageTitle>Dashboard</PageTitle>
+
+@if (!UserSession.IsLoggedIn)
+{
+    <p>Redirecting...</p>
+}
+else
+{
+    
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <nav class="nav-bar">
+        <div class="nav-brand"><i class="bi bi-hexagon-fill"></i> AdminPanel</div>
+        <div class="nav-right">
+            <div class="nav-user">
+                <div class="nav-avatar"><i class="bi bi-person-fill"></i></div>
+                <span>@UserSession.CurrentUsers!.Username</span>
+            </div>
+            <button class="btn-logout" @onclick="HandleLogout"><i class="bi bi-box-arrow-right"></i> Sign Out</button>
+        </div>
+    </nav>
+
+    <div class="dashboard-wrapper">
+
+        <div class="table-card">
+            <div class="table-header">
+                <div class="table-title"><i class="bi bi-person-lines-fill"></i> Contacts</div>
+                <button class="btn-add"><i class="bi bi-plus-lg"></i> Add Contact</button>
+            </div>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Phone Number</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach(var contact in contacts ?? [])
+                        {
+                            <tr>
+                                <td>
+                                    <div class="td-name">
+                                        <div class="td-avatar"><i class="bi bi-person-fill"></i></div> @contact.Name
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="td-phone"><i class="bi bi-telephone-fill"></i> @contact.Number</div>
+                                </td>
+                                <td>
+                                    <div class="action-group">
+                                        <button class="btn-edit">
+                                            <i class="bi bi-pencil-fill"></i>
+                                            Edit
+                                        </button><button class="btn-delete" @onclick="() => HandleDelete(contact.Id)"><i class="bi bi-trash-fill"></i> Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-footer">
+                <span>Showing 5 of 5 contacts</span>
+                <div class="pagination">
+                    <button class="pg-btn"><i class="bi bi-chevron-left"></i></button>
+                    <button class="pg-btn active">1</button>
+                    <button class="pg-btn">2</button>
+                    <button class="pg-btn">3</button>
+                    <button class="pg-btn"><i class="bi bi-chevron-right"></i></button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+}
+
+@code {
+
+    private List<Contacts>? contacts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!UserSession.IsLoggedIn)
+        {
+            Nav.NavigateTo("/");
+            return;
+        }
+
+        contacts = await Db.Contacts.ToListAsync();
+    }
+
+    private void HandleLogout()
+    {
+        UserSession.Logout();
+        Nav.NavigateTo("/");
+    }
+
+    private async Task HandleDelete(int id)
+    {
+        var contact = await Db.Contacts.FindAsync(id);
+        if (contact != null)
+        {
+            Db.Contacts.Remove(contact);
+            await Db.SaveChangesAsync();
+            contacts = await Db.Contacts.ToListAsync();
+        }
+    }
+}

@@ -1,0 +1,97 @@
+@page "/"
+@using System.ComponentModel.DataAnnotations
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject AuthService Auth
+@inject UserSessionService UserSession
+@inject NavigationManager Nav
+
+<PageTitle>Login</PageTitle>
+
+<div class="login-page">
+
+    <!-- background orbs -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <div class="login-card">
+
+        <h1 class="login-title">Welcome back</h1>
+        <p class="login-sub">Sign in to continue to your account</p>
+
+        @if (!string.IsNullOrEmpty(Message))
+        {
+            <div class="alert @AlertClass" role="alert">@Message</div>
+        }
+
+        <EditForm Model="model" OnValidSubmit="HandleLogin" FormName="login">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <!-- Username -->
+            <div class="mb-3">
+                <label class="form-label" for="username">Username</label>
+                <div class="input-wrapper">
+                    <InputText id="username" class="form-control" placeholder="Enter your username" autocomplete="username" @bind-Value="model.Username" />
+                    <i class="bi bi-person input-icon"></i>
+                </div>
+            </div>
+
+            <!-- Password -->
+            <div class="mb-2">
+                <label class="form-label" for="password">Password</label>
+                <div class="input-wrapper">
+                    <InputText id="password" type="password" class="form-control pe-5" placeholder="Enter your password" autocomplete="current-password" @bind-Value="model.Password" />
+                    <i class="bi bi-lock input-icon"></i>
+                    @* <button type="button" class="toggle-pw" id="togglePw" title="Show/hide password">
+                        <i class="bi bi-eye" id="toggleIcon"></i>
+                    </button> *@
+                </div>
+            </div>
+
+            <!-- Forgot password -->
+            @* <div class="text-end mb-4">
+                <a href="#" class="forgot-link">Forgot password?</a>
+            </div> *@
+
+            <!-- Login button -->
+            <button type="submit" class="btn-login">
+                Sign In &nbsp;<i class="bi bi-arrow-right-short"></i>
+            </button>
+        </EditForm>
+
+        <!-- Register CTA -->
+        <p class="register-cta">
+            Don't have an account? &nbsp;<a href="/register">Please Register</a>
+        </p>
+
+    </div>
+</div>
+
+
+@code{
+    private LoginModel model = new();
+    private string Message = string.Empty;
+    private string AlertClass = "";
+
+    private async Task HandleLogin()
+    {
+        Message = string.Empty;
+        var (success, user, msg) = await Auth.LoginAsync(model.Username, model.Password);
+        Message = msg;
+        AlertClass = success ? "alert-success" : "alert-danger";
+
+        if (success && user is not null)
+        {
+            UserSession.Login(user);
+            Nav.NavigateTo("/dashboard");
+        }
+    }
+
+    public class LoginModel
+    {
+        [Required]
+        public string Username { get; set; } = string.Empty;
+        [Required]
+        public string Password { get; set; } = string.Empty;
+    }
+}
